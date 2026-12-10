@@ -1,0 +1,172 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <script async src="https://www.googletagmanager.com/gtm.js?id=GTM-545GS6LJ"></script>
+<script>
+  window.dataLayer = window.dataLayer || [];
+  function gtag(){dataLayer.push(arguments);}
+  gtag('js', new Date());
+</script>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Checkout de teste</title>
+
+  <style>
+    body {
+      margin: 0;
+      padding: 32px 16px;
+      background: #f3f5f9;
+      color: #172033;
+      font: 1rem/1.5 system-ui, sans-serif;
+    }
+
+    main {
+      max-width: 480px;
+      margin: auto;
+      padding: 24px;
+      background: #fff;
+      border-radius: 16px;
+    }
+
+    h1 { margin-top: 0; }
+    label { display: block; margin-top: 12px; font-weight: 600; }
+
+    input, select, button {
+      box-sizing: border-box;
+      width: 100%;
+      padding: 10px;
+      border: 1px solid #8a95a6;
+      border-radius: 8px;
+      font: inherit;
+    }
+
+    button {
+      margin-top: 16px;
+      background: #1746a2;
+      border-color: #1746a2;
+      color: #fff;
+      cursor: pointer;
+    }
+
+    form { margin-top: 24px; }
+    #resultado { color: #185b37; font-weight: 600; }
+  </style>
+</head>
+<body>
+  <!-- Cole aqui o segundo trecho de instalação do GTM. -->
+
+  <main>
+    <h1>Checkout de teste</h1>
+    <p>Simulação de compra sem cobrança. Use dados fictícios.</p>
+
+    <label for="produto">Produto</label>
+    <select id="produto">
+      <option value="CAN-01" data-price="39.90">Caneca de café</option>
+      <option value="CAF-02" data-price="29.90">Café moído 250 g</option>
+    </select>
+
+    <label for="quantidade">Quantidade</label>
+    <input id="quantidade" type="number" min="1" max="10" step="1"
+           value="1" required>
+
+    <p>Total: <strong id="total"></strong></p>
+    <button id="iniciar" type="button">Iniciar checkout</button>
+
+    <form id="checkout" hidden>
+      <label for="nome">Nome fictício</label>
+      <input id="nome" type="text" placeholder="Ex.: Cliente Teste" required>
+
+      <label for="email">E-mail fictício</label>
+      <input id="email" type="email" placeholder="cliente@example.com" required>
+
+      <button type="submit">Confirmar compra de teste</button>
+    </form>
+
+    <p id="resultado" role="status"></p>
+  </main>
+
+  <script>
+    window.dataLayer = window.dataLayer || [];
+
+    const produto = document.querySelector('#produto');
+    const quantidade = document.querySelector('#quantidade');
+    const total = document.querySelector('#total');
+    const iniciar = document.querySelector('#iniciar');
+    const checkout = document.querySelector('#checkout');
+    const resultado = document.querySelector('#resultado');
+
+    const formatarReal = new Intl.NumberFormat('pt-BR', {
+      style: 'currency',
+      currency: 'BRL'
+    });
+
+    let pedidoEmAndamento;
+
+    function lerPedido() {
+      const opcao = produto.selectedOptions[0];
+      const preco = Number(opcao.dataset.price);
+      const unidades = quantidade.valueAsNumber;
+
+      return {
+        currency: 'BRL',
+        value: Math.round(preco * unidades * 100) / 100,
+        items: [{
+          item_id: opcao.value,
+          item_name: opcao.textContent.trim(),
+          price: preco,
+          quantity: unidades
+        }]
+      };
+    }
+
+    function atualizarTotal() {
+      total.textContent = quantidade.validity.valid
+        ? formatarReal.format(lerPedido().value)
+        : '—';
+    }
+
+    function registrarEvento(nome, ecommerce) {
+      window.dataLayer.push({ ecommerce: null });
+      window.dataLayer.push({ event: nome, ecommerce });
+    }
+
+    produto.addEventListener('change', atualizarTotal);
+    quantidade.addEventListener('input', atualizarTotal);
+
+    iniciar.addEventListener('click', function () {
+      if (!quantidade.reportValidity()) return;
+
+      pedidoEmAndamento = lerPedido();
+      registrarEvento('begin_checkout', pedidoEmAndamento);
+
+      produto.disabled = true;
+      quantidade.disabled = true;
+      iniciar.hidden = true;
+      checkout.hidden = false;
+      resultado.textContent = '';
+      document.querySelector('#nome').focus();
+    });
+
+    checkout.addEventListener('submit', function (event) {
+      event.preventDefault();
+      if (!pedidoEmAndamento) return;
+
+      const id = 'TESTE-' + crypto.randomUUID();
+      const compra = { ...pedidoEmAndamento, transaction_id: id };
+      pedidoEmAndamento = null;
+
+      registrarEvento('purchase', compra);
+
+      checkout.reset();
+      checkout.hidden = true;
+      produto.disabled = false;
+      quantidade.disabled = false;
+      iniciar.hidden = false;
+      resultado.textContent = 'Compra de teste confirmada. Pedido ' + id;
+      iniciar.focus();
+    });
+
+    atualizarTotal();
+  </script>
+</body>
+</html>
