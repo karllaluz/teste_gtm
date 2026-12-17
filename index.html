@@ -44,7 +44,7 @@
       margin-bottom: 24px;
     }
 
-    section, .card, details {
+    section, .card {
       margin-bottom: 16px;
       padding: 18px;
       background: white;
@@ -86,12 +86,6 @@
       display: grid;
       grid-template-columns: repeat(auto-fit, minmax(min(200px, 100%), 1fr));
       gap: 12px;
-    }
-
-    pre {
-      white-space: pre-wrap;
-      overflow-wrap: anywhere;
-      font-size: .85rem;
     }
   </style>
 </head>
@@ -146,16 +140,10 @@
 
       <p id="resultado" role="status"></p>
     </section>
-
-    <details open>
-      <summary>Último evento enviado à camada de dados</summary>
-      <pre id="evento"></pre>
-    </details>
   </main>
 
   <script>
     const get = id => document.getElementById(id);
-
     const screens = ['home', 'produtos', 'servicos', 'detalhes'];
     const navButtons = document.querySelectorAll('[data-screen]');
 
@@ -209,7 +197,6 @@
 
       window.dataLayer.push({ event_details: null, ecommerce: null });
       window.dataLayer.push(payload);
-      get('evento').textContent = JSON.stringify(payload, null, 2);
     }
 
     function show(screen) {
@@ -234,7 +221,9 @@
 
     navButtons.forEach(button => {
       button.addEventListener('click', () => {
-        track('interaction', button.dataset.screen, { description: button.textContent });
+        track('interaction', button.dataset.screen, {
+          description: button.textContent
+        });
         show(button.dataset.screen);
       });
     });
@@ -301,6 +290,7 @@
 
     get('checkout').addEventListener('click', () => {
       track('begin_checkout', 'checkout', {}, orderData());
+
       get('checkout').hidden = true;
       get('formulario').hidden = false;
       get('cupom').focus();
